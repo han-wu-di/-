@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 连接测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-box {
+            background: white;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .success { color: #4CAF50; font-weight: bold; }
+        .error { color: #f44336; font-weight: bold; }
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 知悟后端 API 连接测试</h1>
+    
+    <div class="test-box">
+        <h2>测试 1: 健康检查</h2>
+        <button onclick="testHealth()">测试 /health</button>
+        <div id="health-result"></div>
+    </div>
+    
+    <div class="test-box">
+        <h2>测试 2: 问答 API</h2>
+        <button onclick="testQA()">测试 /api/qa/ask</button>
+        <div id="qa-result"></div>
+    </div>
+    
+    <div class="test-box">
+        <h2>测试 3: CORS 检查</h2>
+        <button onclick="testCORS()">测试跨域请求</button>
+        <div id="cors-result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        
+        async function testHealth() {
+            const resultDiv = document.getElementById('health-result');
+            resultDiv.innerHTML = '<p>⏳ 测试中...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ 健康检查成功！</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">❌ 响应异常</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ 连接失败: ${error.message}</p>
+                    <p>请确认：</p>
+                    <ul>
+                        <li>后端是否在运行？</li>
+                        <li>访问 http://localhost:8000 能否打开？</li>
+                    </ul>`;
+            }
+        }
+        
+        async function testQA() {
+            const resultDiv = document.getElementById('qa-result');
+            resultDiv.innerHTML = '<p>⏳ 测试中...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/qa/ask`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_id: 'test_user',
+                        course_id: 'c001',
+                        question_text: '测试问题：什么是二叉树？'
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <p class="success">✅ 问答 API 调用成功！</p>
+                    <p><strong>Session ID:</strong> ${data.session_id}</p>
+                    <p><strong>回答预览:</strong></p>
+                    <pre>${data.answer_markdown.substring(0, 200)}...</pre>
+                    <p><strong>知识点数量:</strong> ${data.knowledge_points.length}</p>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ 调用失败: ${error.message}</p>`;
+            }
+        }
+        
+        async function testCORS() {
+            const resultDiv = document.getElementById('cors-result');
+            resultDiv.innerHTML = '<p>⏳ 测试中...</p>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/health`, {
+                    method: 'GET',
+                    headers: {
+                        'Origin': 'http://localhost:5173'
+                    }
+                });
+                
+                const corsHeader = response.headers.get('Access-Control-Allow-Origin');
+                
+                if (corsHeader) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ CORS 配置正确！</p>
+                        <p>Allow-Origin: ${corsHeader}</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">⚠️  未检测到 CORS 头</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ 测试失败: ${error.message}</p>`;
+            }
+        }
+        
+        // 页面加载时自动运行健康检查
+        window.onload = () => {
+            testHealth();
+        };
+    </script>
+</body>
+</html>
